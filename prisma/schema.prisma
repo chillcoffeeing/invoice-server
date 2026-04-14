@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EstadoFactura {
+  BORRADOR
+  PENDIENTE
+  PAGADA
+}
+
+model Usuario {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  password        String
+  nombre          String
+  empresaNombre   String?
+  empresaLogoUrl  String?
+  empresaCalle    String?
+  empresaCiudad   String?
+  empresaCP       String?
+  empresaPais     String?
+  resetTokenHash  String?
+  resetTokenExpira DateTime?
+  creadoEn        DateTime  @default(now())
+  actualizadoEn   DateTime  @default(now()) @updatedAt
+  facturas        Factura[]
+}
+
+model Factura {
+  id               String        @id
+  usuarioId        String
+  usuario          Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  estado           EstadoFactura
+  fechaEmision    DateTime
+  plazoPagoDias    Int
+  fechaVencimiento DateTime
+  descripcion      String
+
+  remitenteCalle   String
+  remitenteCiudad  String
+  remitenteCP      String
+  remitentePais    String
+
+  clienteNombre    String
+  clienteEmail     String
+  clienteCalle     String
+  clienteCiudad    String
+  clienteCP        String
+  clientePais      String
+
+  articulos        Articulo[]
+  total            Decimal       @db.Decimal(12, 2)
+
+  fechaPagada      DateTime?
+  fechaEnviada     DateTime?
+  creadaEn         DateTime      @default(now())
+  actualizadaEn    DateTime      @updatedAt
+
+  @@index([usuarioId, estado])
+}
+
+model Articulo {
+  id         String   @id @default(cuid())
+  facturaId  String
+  factura    Factura  @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  nombre     String
+  cantidad   Int
+  precio     Decimal  @db.Decimal(12, 2)
+  total      Decimal  @db.Decimal(12, 2)
+}
